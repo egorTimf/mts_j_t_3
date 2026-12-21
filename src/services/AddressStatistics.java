@@ -1,6 +1,7 @@
 package services;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -9,7 +10,9 @@ import java.util.TreeMap;
 import model.Address;
 
 public class AddressStatistics {
-    public static final int MAX_FLOOR = 5;
+    public static final int MAX_FLOOR = Address.MAX_FLOOR;
+
+    private final Map<String, String> strings = new HashMap<>();
 
     private final Set<Address> unique = new HashSet<>();
     private final Map<Address, Long> duplicates = new LinkedHashMap<>();
@@ -17,6 +20,8 @@ public class AddressStatistics {
     private long total;
 
     public void add(Address address) {
+        address = new Address(canonical(address.city()), canonical(address.street()),
+                canonical(address.house()), address.floor());
         total++;
         if (!unique.add(address)) {
             // При первом повторе в файле уже два экземпляра записи.
@@ -25,9 +30,11 @@ public class AddressStatistics {
         }
 
         long[] counts = floorsByCity.computeIfAbsent(address.city(), key -> new long[MAX_FLOOR]);
-        if (address.floor() <= MAX_FLOOR) {
-            counts[address.floor() - 1]++;
-        }
+        counts[address.floor() - 1]++;
+    }
+
+    private String canonical(String value) {
+        return strings.computeIfAbsent(value, key -> key);
     }
 
     public long getTotal() {
